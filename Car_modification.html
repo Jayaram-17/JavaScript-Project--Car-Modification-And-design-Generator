@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Modification Center</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#111; color:white; margin:0; padding:0; }
+    header { background:#222; padding:20px; text-align:center; font-size:28px; font-weight:bold; }
+    .container { display:flex; gap:20px; padding:20px; }
+    #car-area { width:70%; background:#000; padding:20px; border-radius:10px; position:relative; }
+    #car-display { width:100%; height:400px; background:#333; position:relative; border-radius:10px; overflow:hidden; }
+    #car-display img { position:absolute; user-select:none; }
+    .parts-panel { width:30%; background:#222; padding:20px; border-radius:10px; }
+    .part-item { background:#333; padding:10px; margin:10px 0; border-radius:8px; cursor:pointer; display:flex; align-items:center; gap:10px; }
+    .part-item img { width:60px; height:auto; border-radius:5px; }
+    #price-box { margin-top:20px; background:#333; padding:15px; border-radius:10px; }
+    button { margin:5px 0; padding:10px; width:100%; border:none; border-radius:8px; cursor:pointer; font-size:16px; }
+    .primary-btn { background:#0a84ff; color:white; }
+    .danger-btn { background:#d90429; color:white; }
+    #color-picker { margin:10px 0; padding:8px; border-radius:5px; border:none; }
+  </style>
+</head>
+<body>
+
+<header>Car Modification Center</header>
+
+<div class="container">
+
+  <!-- Car View Area -->
+  <div id="car-area">
+    <h2>Car Viewer</h2>
+    <select id="car-select">
+      <option value="https://www.pngplay.com/wp-content/uploads/13/Sedan-PNG-Photos.png">Sedan</option>
+      <option value="https://as1.ftcdn.net/v2/jpg/05/83/04/44/1000_F_583044458_ZOx8uOu2pXLvXRGwJYG0JyR6nlG405Uc.webp">SUV</option>
+      <option value="https://png.pngtree.com/png-vector/20240906/ourlarge/pngtree-a-blue-super-sports-car-design-png-image_13772548.png">Sports Car</option>
+    </select>
+
+    <input type="color" id="color-picker" value="#ffffff" />
+
+    <div id="car-display">
+      <img id="base-car" src="sedan.png" style="left:0; top:0; width:100%; filter: brightness(1);" />
+    </div>
+
+    <button class="danger-btn" onclick="clearParts()">Clear All Parts</button>
+  </div>
+
+  <!-- Parts Panel -->
+  <div class="parts-panel">
+    <h2>Car Parts</h2>
+
+    <div class="part-item" onclick="addPart('spoiler.png',12000)">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRZ8cGBdv_jT6ssi2Q5kzfNy6XwnMs4lF28lw&s" /> Spoiler – ₹12,000
+    </div>
+
+    <div class="part-item" onclick="addPart('rim.png',8000)">
+      <img src="https://www.vhv.rs/dpng/d/519-5191837_18-rtx-sms-wheels-hd-png-download.png" /> Alloy Rims – ₹8,000
+    </div>
+
+    <div class="part-item" onclick="addPart('bumper.png',10000)">
+      <img src="https://tl.vhv.rs/dpng/s/160-1606174_2017-ford-f-150-bumper-hd-png-download.png" /> Front Bumper – ₹10,000
+    </div>
+
+    <div class="part-item" onclick="addPart('roofrack.png',6000)">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJYQbAwWEugc5F2p8vfTno5NsPdL8Y_27sHQ&s" /> Roof Rack – ₹6,000
+    </div>
+
+    <div class="part-item" onclick="addPart('hood.png',7000)">
+      <img src="https://tl.vhv.rs/dpng/s/570-5705375_open-hood-car-png-kia-sorento-transparent-png.png" /> Hood – ₹7,000
+    </div>
+
+    <div class="part-item" onclick="addPart('mirror.png',3000)">
+      <img src="https://tl.vhv.rs/dpng/s/9-96889_car-side-view-mirror-png-transparent-png.png" /> Side Mirror – ₹3,000
+    </div>
+
+    <h2>Price Estimate</h2>
+    <div id="price-box">
+      <p>Parts Total: ₹<span id="parts-total">0</span></p>
+      <p>Labour: ₹2,000</p>
+      <p><b>Total: ₹<span id="grand-total">0</span></b></p>
+    </div>
+
+    <button class="primary-btn" onclick="saveDesign()">Save Design</button>
+  </div>
+
+</div>
+
+<script>
+let parts = [];
+let dragging = null;
+let offsetX = 0, offsetY = 0;
+const carDisplay = document.getElementById("car-display");
+const baseCar = document.getElementById("base-car");
+
+// Change car
+const carSelect = document.getElementById("car-select");
+carSelect.onchange = () => {
+  baseCar.src = carSelect.value;
+  parts.forEach(p => carDisplay.removeChild(p.element));
+  parts = [];
+  updatePrice();
+};
+
+// Change car color
+const colorPicker = document.getElementById("color-picker");
+colorPicker.oninput = () => {
+  baseCar.style.filter = `brightness(1) drop-shadow(0 0 0 ${colorPicker.value})`;
+};
+
+// Add part
+function addPart(img, price) {
+  let part = document.createElement("img");
+  part.src = img;
+  part.style.left = "100px";
+  part.style.top = "100px";
+  part.style.width = "150px";
+  part.classList.add("draggable-part");
+
+  part.onmousedown = (e) => {
+    dragging = part;
+    offsetX = e.offsetX;
+    offsetY = e.offsetY;
+  };
+
+  parts.push({ element: part, cost: price });
+  carDisplay.appendChild(part);
+  updatePrice();
+}
+
+document.onmouseup = () => dragging = null;
+document.onmousemove = (e) => {
+  if (dragging) {
+    dragging.style.left = (e.pageX - carDisplay.offsetLeft - offsetX) + "px";
+    dragging.style.top = (e.pageY - carDisplay.offsetTop - offsetY) + "px";
+  }
+};
+
+function clearParts() {
+  parts.forEach(p => carDisplay.removeChild(p.element));
+  parts = [];
+  updatePrice();
+}
+
+function updatePrice() {
+  let total = parts.reduce((s,p) => s + p.cost, 0);
+  document.getElementById("parts-total").innerText = total;
+  document.getElementById("grand-total").innerText = total + 2000;
+}
+
+function saveDesign() {
+  const designData = {
+    car: carSelect.value,
+    color: colorPicker.value,
+    parts: parts.map(p => ({src: p.element.src, left: p.element.style.left, top: p.element.style.top, cost: p.cost})),
+    total: parseInt(document.getElementById("grand-total").innerText.replace(/\D/g,''))
+  };
+  const blob = new Blob([JSON.stringify(designData, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'car_design.json';
+  a.click();
+}
+</script>
+
+</body>
+</html>
